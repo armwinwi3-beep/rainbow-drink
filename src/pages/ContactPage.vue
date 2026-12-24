@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { openDays } from '../format'
 import { store } from '../store'
 
-const shop = store.catalog!.shop
-const map = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${shop.name} ${shop.address}`)}`
-const social = [['LINE', shop.line_url], ['Facebook', shop.facebook_url], ['Instagram', shop.instagram_url]].filter(([, url]) => url)
+const shop = computed(() => store.catalog!.shop)
+const map = computed(() => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${shop.value.name} ${shop.value.address}`)}`)
+const social = computed(() => [['LINE', shop.value.line_url], ['Facebook', shop.value.facebook_url], ['Instagram', shop.value.instagram_url]].filter(([, url]) => url))
 </script>
 
 <template>

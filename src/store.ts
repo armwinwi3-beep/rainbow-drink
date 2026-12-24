@@ -14,7 +14,8 @@ const isLine = (l: Line) =>
   Array.isArray(l.topping_ids) && l.quantity >= 1 && l.quantity <= MAX_CUPS
 
 export const store = reactive({
-  catalog: null as PublicCatalog | null,
+  // เปิดเว็บครั้งถัดไปเห็นเมนูทันที แล้วค่อยแทนด้วยข้อมูลล่าสุด
+  catalog: readSaved<PublicCatalog | null>('rainbow-catalog-1', (v) => !!(v as PublicCatalog)?.shop && Array.isArray((v as PublicCatalog).drinks), null),
   error: '',
   cart: readSaved<Line[]>('rainbow-cart', (v) => Array.isArray(v) && v.every(isLine), []),
 })
@@ -24,6 +25,7 @@ export async function loadCatalog() {
   try {
     store.catalog = await api<PublicCatalog>('/shop')
     store.error = ''
+    save('rainbow-catalog-1', store.catalog)
   } catch (error) {
     store.error = messageOf(error)
   }

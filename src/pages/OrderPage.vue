@@ -3,8 +3,11 @@ import QRCode from 'qrcode'
 import { computed, onUnmounted, reactive, ref, watch } from 'vue'
 import { api, ApiError, messageOf } from '../api'
 import AppLink from '../components/AppLink.vue'
+import OrderCup from '../components/OrderCup.vue'
+import RollingText from '../components/RollingText.vue'
 import { baht, clock, STATUS, thaiDay } from '../format'
 import { shrinkImage } from '../image'
+import { vFlash } from '../motion'
 import { go, route } from '../router'
 import { myOrders, rememberOrder, store } from '../store'
 import type { Order, Status } from '../types'
@@ -16,6 +19,7 @@ const error = ref('')
 const busy = ref(false)
 const confirming = ref(false)
 const qr = ref('')
+const opening = computed(() => busy.value && !!myOrders.find((o) => o.code === key.code))
 const live = computed(() => !!order.value && !['done', 'cancelled'].includes(order.value.status))
 
 const headline = computed(() => {
@@ -102,10 +106,13 @@ onUnmounted(() => clearInterval(timer))
   <div v-if="order" class="wrap page order">
     <section class="ticket" :data-status="order.status">
       <p>เลขคิว</p>
-      <p class="queue-no">{{ order.queue_no }}</p>
-      <h1 role="status">{{ headline }}</h1>
-      <p v-if="order.ahead">มีอีก {{ order.ahead }} คิวก่อนถึงคุณ</p>
+      <p class="queue-no"><RollingText :text="String(order.queue_no)" /></p>
+      <OrderCup :status="order.status" />
+      <h1 v-flash role="status">{{ headline }}</h1>
+      <p v-if="order.ahead">มีอีก <RollingText :text="String(order.ahead)" /> คิวก่อนถึงคุณ</p>
       <p v-else-if="order.status === 'pending'">คุณเป็นคิวถัดไป</p>
+      <p v-if="order.status === 'done'">ขอบคุณที่แวะมา ครั้งหน้าลองอีกสีนะ</p>
+      <AppLink v-if="order.status === 'done'" to="/menu" class="button">สั่งแก้วถัดไป</AppLink>
       <ol v-if="order.status !== 'cancelled'" class="progress">
         <li v-for="(s, i) in steps" :key="s" :class="{ reached: i <= steps.indexOf(order.status) }" :aria-current="s === order.status ? 'step' : undefined">{{ STATUS[s] }}</li>
       </ol>
@@ -149,6 +156,11 @@ onUnmounted(() => clearInterval(timer))
       </div>
     </section>
     <p><AppLink to="/order">ดูออเดอร์อื่น</AppLink></p>
+  </div>
+
+  <div v-else-if="opening" class="wrap page order" role="status">
+    <span class="sr-only">กำลังเปิดออเดอร์…</span>
+    <i class="skeleton ticket-bone"></i><i class="skeleton block"></i>
   </div>
 
   <div v-else class="wrap page narrow">

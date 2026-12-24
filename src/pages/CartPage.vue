@@ -3,8 +3,10 @@ import { computed, reactive, ref } from 'vue'
 import { api, ApiError, messageOf } from '../api'
 import AppLink from '../components/AppLink.vue'
 import DrinkPicture from '../components/DrinkPicture.vue'
+import RollingText from '../components/RollingText.vue'
 import Stepper from '../components/Stepper.vue'
 import { baht } from '../format'
+import { vFlash } from '../motion'
 import { go } from '../router'
 import { readSaved, save } from '../saved'
 import { cartRows, cartTotal, ICE, loadCatalog, MAX_CUPS, rememberOrder, SIZES, store } from '../store'
@@ -33,8 +35,7 @@ async function submit() {
     const order = await api<Order>('/orders', 'POST', { ...body, request_id: sent.id })
     rememberOrder(order, form.phone)
     save('rainbow-customer', { name: form.name, phone: form.phone })
-    store.cart = []
-    go(`/order?code=${order.code}`)
+    go(`/order?code=${order.code}`, () => void (store.cart = []))
   } catch (e) {
     error.value = messageOf(e)
     if (e instanceof ApiError && e.status === 409) await loadCatalog()
@@ -52,8 +53,8 @@ async function submit() {
       <AppLink to="/menu" class="button">เลือกเครื่องดื่ม</AppLink>
     </template>
     <div v-else class="checkout">
-      <ul class="cart">
-        <li v-for="(row, i) in cartRows" :key="i">
+      <TransitionGroup tag="ul" name="cart-row" class="cart">
+        <li v-for="(row, i) in cartRows" :key="JSON.stringify({ ...row.line, quantity: 0 })">
           <span class="cart-art"><DrinkPicture v-if="row.drink" :drink="row.drink" /></span>
           <div>
             <strong>{{ row.drink?.name ?? 'เมนูที่เลิกขาย' }}</strong>
@@ -67,10 +68,10 @@ async function submit() {
               <button class="link" @click="store.cart.splice(i, 1)">ลบ</button>
             </div>
           </div>
-          <b>{{ baht(row.amount) }}</b>
+          <b><RollingText :text="baht(row.amount)" /></b>
         </li>
-        <li class="cart-more"><AppLink to="/menu">เลือกเพิ่ม</AppLink></li>
-      </ul>
+        <li key="more" class="cart-more"><AppLink to="/menu">เลือกเพิ่ม</AppLink></li>
+      </TransitionGroup>
 
       <form class="panel" @submit.prevent="submit">
         <h2>ข้อมูลรับเครื่องดื่ม</h2>
@@ -84,10 +85,10 @@ async function submit() {
             <label v-if="store.catalog!.shop.promptpay"><input v-model="form.payment" type="radio" name="payment" value="promptpay" /><span>พร้อมเพย์</span></label>
           </div>
         </fieldset>
-        <p class="total"><span>รวม</span><strong>{{ baht(cartTotal) }}</strong></p>
-        <p v-if="blocked" class="notice">{{ blocked }}</p>
+        <p class="total"><span>รวม</span><strong><RollingText :text="baht(cartTotal)" /></strong></p>
+        <p v-if="blocked" v-flash class="notice">{{ blocked }}</p>
         <p v-if="error" class="error" role="alert">{{ error }}</p>
-        <button class="button big" :disabled="busy || !!blocked">{{ busy ? 'กำลังส่ง…' : 'ส่งออเดอร์' }}</button>
+        <button class="button big" :class="{ filling: busy }" :disabled="busy || !!blocked">{{ busy ? 'กำลังเช็กของและออกเลขคิว…' : 'ส่งออเดอร์' }}</button>
       </form>
     </div>
   </div>

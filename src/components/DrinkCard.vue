@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import { baht } from '../format'
+import { openSheet, sheet } from '../sheet'
 import type { Color, Drink } from '../types'
 import DrinkPicture from './DrinkPicture.vue'
 
 defineProps<{ drink: Drink; color: Color }>()
-defineEmits<{ pick: [] }>()
 </script>
 
 <template>
-  <button class="drink" :data-color="color" :disabled="drink.sold_out" @click="$emit('pick')">
-    <span class="drink-art"><DrinkPicture :drink="drink" /></span>
+  <button class="drink" :data-color="color" :disabled="drink.sold_out" @click="openSheet(drink, $event)">
+    <span class="drink-art" :style="{ viewTransitionName: sheet.from === drink.id && !sheet.drink && !sheet.landing ? 'cup' : 'none' }"><DrinkPicture :drink="drink" /></span>
     <span class="drink-text">
       <strong>{{ drink.name }}</strong>
       <span>{{ drink.description }}</span>

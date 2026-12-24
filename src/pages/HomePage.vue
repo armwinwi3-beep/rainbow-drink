@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import AppLink from '../components/AppLink.vue'
 import DrinkCard from '../components/DrinkCard.vue'
-import DrinkDialog from '../components/DrinkDialog.vue'
-import { go } from '../router'
+import { vFlash, vFling } from '../motion'
 import { store } from '../store'
 import type { Drink } from '../types'
 
@@ -14,7 +13,6 @@ const picks = computed(() =>
   filled.value.map((c) => ({ color: c.color, drink: catalog.value.drinks.find((d) => d.category_id === c.id && !d.sold_out) }))
     .filter((p): p is { color: typeof p.color; drink: Drink } => !!p.drink),
 )
-const open = ref<Drink>()
 </script>
 
 <template>
@@ -27,7 +25,7 @@ const open = ref<Drink>()
           <AppLink to="/menu" class="button big">สั่งเครื่องดื่ม</AppLink>
           <AppLink to="/order" class="button plain big">เช็กออเดอร์</AppLink>
         </div>
-        <p class="open-state" :class="{ closed: catalog.closed_reason }">
+        <p v-flash class="open-state" :class="{ closed: catalog.closed_reason }">
           {{ catalog.closed_reason ?? `เปิดรับออเดอร์อยู่ ถึง ${catalog.shop.close_time} น.` }}
         </p>
       </div>
@@ -43,8 +41,8 @@ const open = ref<Drink>()
 
   <section v-if="picks.length" class="wrap block">
     <h2>ลองสีละแก้ว</h2>
-    <div class="drinks">
-      <DrinkCard v-for="p in picks" :key="p.drink.id" :drink="p.drink" :color="p.color" @pick="open = p.drink" />
+    <div v-fling class="shelf-row">
+      <DrinkCard v-for="(p, i) in picks" :key="p.drink.id" class="rise" :style="{ '--i': i }" :drink="p.drink" :color="p.color" />
     </div>
   </section>
 
@@ -58,6 +56,4 @@ const open = ref<Drink>()
       </ol>
     </div>
   </section>
-
-  <DrinkDialog v-if="open" :drink="open" @close="open = undefined" @added="go('/menu')" />
 </template>
